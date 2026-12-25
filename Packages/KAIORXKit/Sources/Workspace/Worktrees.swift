@@ -173,14 +173,9 @@ extension GitRunner {
             let current = try await snapshotTree(of: location, base: "HEAD", paths: nil)
             guard current == (savedTree ?? base) else { throw WorkspaceError.unsavedChanges(path) }
         }
-        if exists {
-            try Self.setWritable(resolved, writable: true)
-            // `-f -f` removes a locked worktree in one step.
-            try await run(["worktree", "remove", "-f", "-f", "--", resolved], in: repository.topLevel)
-        } else {
-            if entry.isLocked { try await run(["worktree", "unlock", "--", resolved], in: repository.topLevel) }
-            try await run(["worktree", "prune", "--expire", "now"], in: repository.topLevel)
-        }
+        if exists { try Self.setWritable(resolved, writable: true) }
+        // `-f -f` removes a locked worktree in one step.
+        try await run(["worktree", "remove", "-f", "-f", "--", resolved], in: repository.topLevel)
     }
 
     // MARK: Inventory and sealing

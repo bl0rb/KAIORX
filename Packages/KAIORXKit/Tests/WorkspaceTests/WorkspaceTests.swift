@@ -137,6 +137,22 @@ struct RepoFixture {
 }
 
 @Suite struct WorktreeTests {
+    @Test func removingAMissingWorktreeKeepsForeignUnreachableWorktrees() async throws {
+        let fixture = try await RepoFixture()
+        let repo = try await fixture.repository()
+        let path = try await fixture.worktree("gone", base: repo.headOID!)
+        let foreign = try tempDirectory("foreign") + "/wt"
+        try await fixture.sh("git worktree add -q --detach '\(foreign)'")
+        try await fixture.sh("mv '\(foreign)' '\(foreign).away' && rm -r '\(path)'")
+
+        try await fixture.git.removeWorktree(at: path, lockReason: "kaiorx:gone", savedTree: nil, force: true, in: repo)
+
+        let registered = try await fixture.git.registeredWorktrees(in: repo).map(\.path)
+        #expect(!registered.contains(path))
+        try await fixture.sh("mv '\(foreign).away' '\(foreign)'")
+        #expect(try await fixture.sh("git rev-parse HEAD", in: foreign) == repo.headOID)
+    }
+
     @Test func attemptWorktreeIsDetachedLockedAndOutsideTheCheckout() async throws {
         let fixture = try await RepoFixture()
         let repo = try await fixture.repository()
